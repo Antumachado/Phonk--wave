@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phonk Wave Dash</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    background: linear-gradient(#0a020d, #1a0030);
+    font-family: Arial;
+}
+
+#ui {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    color: #ff0055;
+    font-size: 24px;
+    text-shadow: 0 0 10px #ff0055;
+}
+
+#best {
+    position: absolute;
+    top: 50px;
+    left: 20px;
+    color: #00f3ff;
+    font-size: 18px;
+}
+
+#startScreen {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.8);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color:white;
+}
+
+button {
+    padding: 15px 30px;
+    font-size: 20px;
+    border: none;
+    background: #ff0055;
+    color: black;
+    cursor: pointer;
+    box-shadow: 0 0 20px #ff0055;
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">PUNTOS: <span id="score">0</span></div>
+<div id="best">RECORD: <span id="bestScore">0</span></div>
+
+<div id="startScreen">
+<h1>PHONK WAVE</h1>
+<p>Mantén presionado para subir</p>
+<button onclick="start()">JUGAR</button>
+</div>
+
+<canvas id="c"></canvas>
+
+<audio id="dieSound" src="https://assets.mixkit.co/active_storage/sfx/2731/2731-preview.mp3"></audio>
+
+<script>
+const c = document.getElementById("c");
+const ctx = c.getContext("2d");
+
+c.width = innerWidth;
+c.height = innerHeight;
+
+let player, obstacles, playing, hold, score, speed;
+
+let best = localStorage.getItem("best") || 0;
+document.getElementById("bestScore").innerText = best;
+
+function reset(){
+    player = {x:200,y:c.height/2,vy:0};
+    obstacles = [];
+    playing = true;
+    hold = false;
+    score = 0;
+    speed = 6;
+}
+
+function start(){
+    document.getElementById("startScreen").style.display="none";
+    reset();
+    loop();
+}
+
+addEventListener("mousedown", ()=>hold=true);
+addEventListener("mouseup", ()=>hold=false);
+addEventListener("touchstart", ()=>hold=true);
+addEventListener("touchend", ()=>hold=false);
+
+function loop(){
+    if(!playing) return;
+
+    ctx.fillStyle="rgba(0,0,0,0.3)";
+    ctx.fillRect(0,0,c.width,c.height);
+
+    // PLAYER
+    player.vy += hold ? -0.5 : 0.5;
+    player.y += player.vy;
+
+    ctx.fillStyle="#ff0055";
+    ctx.fillRect(player.x, player.y, 20, 20);
+
+    // OBSTACLES
+    if(Math.random()<0.02){
+        let gap = 200;
+        let top = Math.random()*(c.height-gap);
+        obstacles.push({x:c.width, top});
+    }
+
+    obstacles.forEach(o=>{
+        o.x -= speed;
+
+        ctx.fillStyle="#00f3ff";
+        ctx.fillRect(o.x,0,40,o.top);
+        ctx.fillRect(o.x,o.top+200,40,c.height);
+
+        if(player.x<o.x+40 && player.x+20>o.x){
+            if(player.y<o.top || player.y+20>o.top+200){
+                gameOver();
+            }
+        }
+    });
+
+    score++;
+    document.getElementById("score").innerText=score;
+
+    requestAnimationFrame(loop);
+}
+
+function gameOver(){
+    playing=false;
+
+    document.getElementById("dieSound").play();
+
+    if(score>best){
+        best=score;
+        localStorage.setItem("best",best);
+        document.getElementById("bestScore").innerText=best;
+    }
+
+    document.getElementById("startScreen").style.display="flex";
+}
+</script>
+
+</body>
+</html>
